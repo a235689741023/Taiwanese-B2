@@ -81,7 +81,7 @@ export function ArticleReader({ article: a }: { article: Article }) {
         <button class="btn primary" style={{ flex: 1 }} disabled={!qs} onClick={() => go(`/quiz/comprehension/${a.id}`)}>文章理解題（{qs}）</button>
         <button class="btn" style={{ flex: 1 }} onClick={() => go(`/quiz/listen-article/${a.id}`)}>聽解模式</button>
       </div>
-      <button class="btn block" style={{ marginTop: '8px' }} onClick={() => go(`/quiz/speak/read/${a.id}`)}>朗讀這篇的一段（錄音）</button>
+      {!!a.readParts?.length && <button class="btn block" style={{ marginTop: '8px' }} onClick={() => go(`/quiz/speak/read/${a.id}`)}>朗讀這篇的一段（錄音）</button>}
     </div>
   );
 }

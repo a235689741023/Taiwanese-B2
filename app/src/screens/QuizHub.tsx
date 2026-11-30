@@ -5,7 +5,7 @@ import { QuizSession } from '../components/QuizSession';
 import { Dictation } from '../components/Dictation';
 import { SpeakTask, RUBRICS, type SpeakSpec } from '../components/SpeakTask';
 import { WriteTask, WRITE_RUBRICS } from '../components/WriteTask';
-import { Header, ListButton, NonOfficial, AudioButton } from '../components/common';
+import { Header, ListButton, NonOfficial, AudioButton, fmt } from '../components/common';
 import { shuffle, sample, pick } from '../lib/data';
 import {
   vocabMix, grammarQ, clozeFromArticle, comprehensionSet, toneQ, sandhiQ, tailoChoiceQ, listenSentenceQ,
@@ -155,7 +155,7 @@ export function QuizHub({ route }: { route: string }) {
       <ListButton title="跟讀（語句）" sub="聽示範 → 錄音 → 對比" onClick={() => go('/quiz/speak/shadow')} />
       <ListButton title={<>情境對話 <NonOfficial /></>} sub="30 秒" onClick={() => go('/quiz/speak/situational')} />
       <ListButton title={<>看圖講話 <NonOfficial /></>} sub="準備 30 秒、講 1 分鐘（文字描述四格）" onClick={() => go('/quiz/speak/picture')} />
-      <ListButton title="文章朗讀" sub="準備 30 秒、朗讀 1 分 30 秒（課文段落＋示範音檔）" onClick={() => go('/quiz/speak/read')} />
+      <ListButton title="文章朗讀" sub="準備 30 秒、朗讀 1 分 30 秒（課文段落＋對應的真人示範）" onClick={() => go('/quiz/speak/read')} />
       <ListButton title={<>口語表達 <NonOfficial /></>} sub="準備 1 分鐘、講 2 分鐘" onClick={() => go('/quiz/speak/speech')} />
       <h2>臺羅與變調</h2>
       <ListButton title="聲調辨識" onClick={() => go('/quiz/tone')} />
@@ -214,24 +214,30 @@ function SpeakHub({ sub, id, onExit }: { sub?: string; id?: string; onExit: () =
     if (it) spec = {
       kind: '情境對話', promptId: it.id, title: it.prompt.slice(0, 20), prepSec: 0, speakSec: 30, warnAt: 10, warnBeeps: 1,
       prompt: <><p>{it.prompt}</p><NonOfficial /></>, reference: <>{it.ref}{it.tips && <p class="small muted">提示：{it.tips}</p>}</>, rubric: RUBRICS['情境對話'],
+      refAudio: it.refAudio, refRoman: it.refRoman, refVoice: 'tts',
     };
   } else if (sub === 'picture') {
     const it = id ? P.picture.find((x) => x.id === id) : pick(P.picture);
     if (it) spec = {
       kind: '看圖講話', promptId: it.id, title: it.panels[0]?.slice(0, 20) ?? '', prepSec: 30, speakSec: 60, warnAt: 10, warnBeeps: 1,
       prompt: <><p>請照順序共四格的情境組成完整的描述（四格攏愛講著）：</p>{it.panels.map((p) => <p class="small">{p}</p>)}<NonOfficial /><p class="small muted">考試是看圖片；遮用文字描述代替。</p></>,
-      reference: it.ref, rubric: RUBRICS['看圖講話'],
+      reference: it.ref, rubric: RUBRICS['看圖講話'], refAudio: it.refAudio, refRoman: it.refRoman, refVoice: 'tts',
     };
   } else if (sub === 'read') {
-    const a = id ? c.articles.find((x) => x.id === id) : pick(c.articles.filter((x) => x.audio));
+    // passages are cut at aligned sentence boundaries so the text matches the demo audio segment exactly
+    const pool = c.articles.filter((x) => x.audio && x.readParts?.length);
+    const [aid, pi] = (id ?? '').split(':');
+    const a = aid ? pool.find((x) => x.id === aid) : pick(pool);
     if (a) {
-      const paras = a.paras.map((p) => p.map((s) => s.t).join(''));
-      let text = '';
-      for (const p of paras) { if (text.length > 160) break; text += (text ? '\n' : '') + p; }
+      const parts = a.readParts!;
+      const k = pi !== undefined && parts[Number(pi)] ? Number(pi) : Math.floor(Math.random() * parts.length);
+      const part = parts[k];
       spec = {
-        kind: '文章朗讀', promptId: a.id, title: a.title, prepSec: 30, speakSec: 90, warnAt: 20, warnBeeps: 2,
-        prompt: <><p class="small muted">〈{a.title}〉（節錄）</p><div class="passage">{text}</div></>,
-        refAudio: a.audio, reference: <p class="small muted">參考：上面▶是全文示範朗讀（對頭開始），請對照你唸的段落。</p>, rubric: RUBRICS['文章朗讀'],
+        kind: '文章朗讀', promptId: `${a.id}:${k}`, title: a.title, prepSec: 30, speakSec: 90, warnAt: 20, warnBeeps: 2,
+        prompt: <><p class="small muted">〈{a.title}〉（節錄 {k + 1}/{parts.length}）</p><div class="passage">{part.text}</div></>,
+        refAudio: a.audio, refStart: part.t0, refEnd: part.t1, refVoice: 'human',
+        reference: <p class="small muted">示範音檔是課本全文朗讀內底，對應這段的部分（{fmt(Math.round(part.t1 - part.t0))}）。段落是自動對齊切的，若頭尾有加減一句，請回報。</p>,
+        rubric: RUBRICS['文章朗讀'],
       };
     }
   } else if (sub === 'speech') {
@@ -239,7 +245,7 @@ function SpeakHub({ sub, id, onExit }: { sub?: string; id?: string; onExit: () =
     if (it) spec = {
       kind: '口語表達', promptId: it.id, title: it.prompt.slice(0, 20), prepSec: 60, speakSec: 120, warnAt: 20, warnBeeps: 2,
       prompt: <><p>{it.prompt}</p><details><summary class="small muted">想無路的時，看要點提示</summary><ul class="small">{it.outline.map((o) => <li>{o}</li>)}</ul></details><NonOfficial /></>,
-      reference: it.ref, rubric: RUBRICS['口語表達'],
+      reference: it.ref, rubric: RUBRICS['口語表達'], refAudio: it.refAudio, refRoman: it.refRoman, refVoice: 'tts',
     };
   }
   if (!spec) return <Empty onExit={onExit} />;

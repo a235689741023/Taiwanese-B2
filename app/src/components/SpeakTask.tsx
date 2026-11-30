@@ -17,6 +17,12 @@ export interface SpeakSpec {
   prompt: ComponentChildren;
   reference?: ComponentChildren;
   refAudio?: string | null;
+  /** play only [refStart, refEnd) of refAudio (seconds) */
+  refStart?: number;
+  refEnd?: number;
+  /** 'human' = recorded MOE audio; 'tts' = synthesized (may contain tone errors) */
+  refVoice?: 'human' | 'tts';
+  refRoman?: string;
   rubric: string[];
 }
 
@@ -109,8 +115,20 @@ export function SpeakTask({ spec, onExit }: { spec: SpeakSpec; onExit: () => voi
           )}
           {spec.reference && (
             <details class="card" open>
-              <summary><b>參考答案</b> {spec.refAudio && <AudioButton src={spec.refAudio} />}</summary>
+              <summary><b>參考答案</b></summary>
+              {spec.refAudio && (
+                <div class="row" style={{ margin: '6px 0' }}>
+                  <AudioButton src={spec.refAudio} start={spec.refStart} end={spec.refEnd} />
+                  <span class="small muted">{spec.refVoice === 'tts' ? '語音合成示範（毋是真人，聲調、變調可能有出入，請以辭典音檔為準）' : '真人示範（課本音檔）'}</span>
+                </div>
+              )}
               <div style={{ lineHeight: 1.9 }}>{spec.reference}</div>
+              {spec.refRoman && (
+                <details style={{ marginTop: 8 }}>
+                  <summary class="small muted">看臺羅（自動標音，可能有誤）</summary>
+                  <p class="roman small" style={{ lineHeight: 1.8 }}>{spec.refRoman}</p>
+                </details>
+              )}
             </details>
           )}
           <div class="card">

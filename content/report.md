@@ -12,11 +12,13 @@
 - ext_dict: 1964
 - ext_empty: 2
 - ext_unverified: 36
+- read_passages: 128
+- ref_audio: 61
 - sent_dict: 810
 - sent_unverified: 30
 - vocab_dict: 856
 - vocab_dict_entry: 844
-- 音檔總數: 4707；總大小: 302.3 MB
+- 音檔總數: 4768；總大小: 321.7 MB
 
 說明：`dict` = 已依教育部辭典校正或確認；`unverified` = 臺羅格式正常但辭典比對不到（保留課本原文）；`broken` = 有缺字或缺調號且無法自動補正，需人工檢查。
 
@@ -24,7 +26,10 @@
 
 | id | 漢字 | 課本原始抽取 | 輸出 | 狀態 |
 |---|---|---|---|---|
-
+| a2-02 | 基隆的中元祭 | 朗讀段落對齊信心不足（{'rate': 2.36, 'cost': 0.806, 'strong': '10/13', 'long_unmatched': 3, 'n': 41}） | 不列入文章朗讀 | check |
+| a2-03 | 臺北草山的坪頂古圳 | 朗讀段落對齊信心不足（{'rate': 2.71, 'cost': 0.766, 'strong': '8/10', 'long_unmatched': 2, 'n': 30}） | 不列入文章朗讀 | check |
+| a2-09 | 鹽水放蜂仔炮——世界獨一無二 | 朗讀段落對齊信心不足（{'rate': 2.44, 'cost': 0.695, 'strong': '10/15', 'long_unmatched': 0, 'n': 40}） | 不列入文章朗讀 | check |
+| a2-11 | 屏東九如的三山國王廟 | 朗讀段落對齊信心不足（{'rate': 2.35, 'cost': 0.71, 'strong': '6/10', 'long_unmatched': 1, 'n': 42}） | 不列入文章朗讀 | check |
 
 ## 隨機抽樣 30 筆（請對照課本與音檔）
 

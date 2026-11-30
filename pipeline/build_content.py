@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from dictionary import Dict
 from repair import Repairer, strip_tag
 from tailo import syllables, compatible, nfc, fix_textbook_artifacts
+from align import align, passages
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "data-raw")
@@ -190,6 +191,25 @@ def main():
         if len(whole) != len(mine):
             problems.append(f"| articles book {bk} | | {len(mine)} parsed vs {len(whole)} audio | | check |")
 
+    # ---------- read-aloud passages: align whole-article audio to sentence boundaries ----------
+    cache_fp = os.path.join(RAW, "align-cache.json")
+    acache = json.load(open(cache_fp)) if os.path.exists(cache_fp) else {}
+    stats["read_passages"] = 0
+    for a in arts:
+        if not a.get("audio"):
+            continue
+        paras = ["".join(s["t"] for s in p) for p in a["paras"]]
+        ck = a["audio"] + "|" + str(hash(a["title"] + "\n".join(paras)) % 10**12)
+        if ck not in acache:
+            res = align(os.path.join(RAW, "tb-audio", os.path.basename(a["audio"])), a["title"], paras)
+            ps = passages(res) if res and res["fit"]["cost"] <= 0.6 else []
+            acache[ck] = dict(fit=res and res["fit"], parts=[dict(t0=x["t0"], t1=x["t1"], text=x["text"]) for x in ps])
+        a["readParts"] = acache[ck]["parts"]
+        stats["read_passages"] += len(a["readParts"])
+        if not a["readParts"]:
+            problems.append(f"| {a['id']} | {a['title']} | 朗讀段落對齊信心不足（{acache[ck]['fit']}） | 不列入文章朗讀 | check |")
+    json.dump(acache, open(cache_fp, "w"), ensure_ascii=False)
+
     # ---------- tone drill pool: monosyllabic headwords ----------
     tones = []
     for v in vocab:
@@ -212,9 +232,23 @@ def main():
         json.dump(qs, f, ensure_ascii=False, separators=(",", ":"))
     pp = os.path.join(ai, "prompts.json")
     prompts = json.load(open(pp)) if os.path.exists(pp) else dict(situational=[], picture=[], speech=[], sentence=[], feedback=[], essay=[], grammar=[])
+    # synthesized reference-answer audio (pipeline/tts_refs.py)
+    rp = os.path.join(ROOT, "content", "tts", "refs.json")
+    refs = json.load(open(rp)) if os.path.exists(rp) else {}
+    for k in ("situational", "picture", "speech"):
+        for it in prompts.get(k, []):
+            if it["id"] in refs:
+                it["refAudio"], it["refRoman"] = refs[it["id"]]["audio"], refs[it["id"]]["roman"]
     with open(os.path.join(OUT_DATA, "prompts.json"), "w") as f:
         json.dump(prompts, f, ensure_ascii=False, separators=(",", ":"))
-    shutil.copy(os.path.join(ROOT, "content", "exam-sample.json"), os.path.join(OUT_DATA, "exam.json"))
+    exam = json.load(open(os.path.join(ROOT, "content", "exam-sample.json")))
+    for i, part in enumerate(exam["speaking"]["parts"]):
+        r = refs.get(f"official-s{i}")
+        if r:
+            part["refAudio"], part["refRoman"] = r["audio"], r["roman"]
+    with open(os.path.join(OUT_DATA, "exam.json"), "w") as f:
+        json.dump(exam, f, ensure_ascii=False, separators=(",", ":"))
+    stats["ref_audio"] = len(refs)
     stats["ai_article_questions"] = sum(len(x["questions"]) for x in qs)
     stats["ai_prompts"] = sum(len(v) for v in prompts.values())
 

@@ -70,13 +70,13 @@ export function MockOfficial({ part, onExit }: { part?: string; onExit: () => vo
       return <SpeakTask spec={{
         kind, promptId: `official-s${sub}`, title: p.title, prepSec: p.prepSec, speakSec: p.speakSec,
         warnAt: long ? 20 : 10, warnBeeps: long ? 2 : 1, prompt: <><p class="small muted">{p.timing}</p><div class="passage">{p.prompt}</div></>,
-        reference: p.ref, rubric: RUBRICS[kind] ?? RUBRICS['口語表達'],
+        reference: p.ref, rubric: RUBRICS[kind] ?? RUBRICS['口語表達'], refAudio: p.refAudio, refRoman: p.refRoman, refVoice: 'tts',
       }} onExit={() => setSub(null)} />;
     }
     return (
       <div>
         <Header title="官方範例・口語" back="#/quiz/official" />
-        <div class="card stack"><p class="small">官方題目音檔（含參考答案示範）：</p><LongAudio path={ex.speaking.audio} /></div>
+        <div class="card stack"><p class="small">官方題目音檔（唸題目，作答時間是無聲的；無示範答案）：</p><LongAudio path={ex.speaking.audio} /></div>
         {ex.speaking.parts.map((p, i) => <ListButton title={p.title} sub={p.timing} onClick={() => setSub(String(i))} />)}
       </div>
     );

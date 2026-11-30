@@ -14,7 +14,7 @@
   - 閱讀：語詞語法、語法專項、克漏字、文章理解。
   - 聽力：聽句選義、聽詞選字、演說聽解。
   - 書寫：聽寫拼音、聽寫漢字、語句書寫、文章寫作。
-  - 口語：跟讀、情境對話、看圖講話、文章朗讀、口語表達。
+  - 口語：跟讀、情境對話、看圖講話、文章朗讀、口語表達。參考答案都附示範音檔：文章朗讀用課本真人音檔中對應的段落，其他題型用語音合成。
   - 另有臺羅練習、官方範例卷，以及 40 題、50 分鐘的閱讀模擬考。
 - **紀錄**：統計、錄音作品、寫作紀錄、離線音檔下載、設定與備份、資料來源與授權。
 
@@ -36,6 +36,7 @@
 | 教育部《臺灣台語常用詞辭典》開放資料（`kautian.ods`、`sutiau-mp3.zip`、`leku-mp3.zip`） | 臺羅校正、釋義、例句、詞條與例句音檔 | CC BY-ND 3.0 TW |
 | 教育部《咱來學臺灣閩南語》網路學習版 | 語詞、語句、文章，以及課本音檔 | 再散布授權未查證 |
 | B 卷範例（`B_example_full/`） | 官方範例卷 | 教育部公布 |
+| 意傳科技線上服務 hokbu（漢字標臺羅）、hapsing（語音合成） | 口說參考答案的合成語音（`app/public/audio/ref/`）與臺羅，見 `content/tts/report.md` | 使用條款未查證；合成語音，非真人 |
 | AI 自編（`content/ai/`） | 文章理解題、語法題、口說與寫作題目和參考答案 | 未經專家審訂，App 內標示「非官方自編」 |
 
 ## 重建資料
@@ -44,7 +45,8 @@
 python3 -m venv .venv && .venv/bin/pip install pymupdf
 .venv/bin/python pipeline/parse_books.py      # 解析課本 PDF
 .venv/bin/python pipeline/fetch_tb_audio.py   # 下載課本音檔（需先執行過 audio_links 擷取）
-.venv/bin/python pipeline/build_content.py    # 校正臺羅、連結辭典、抽音檔、輸出 app/public/data
+.venv/bin/python pipeline/tts_refs.py         # 口說參考答案：標臺羅＋語音合成（需網路，有快取）
+.venv/bin/python pipeline/build_content.py    # 校正臺羅、連結辭典、抽音檔、對齊朗讀段落、輸出 app/public/data
 ```
 `content/report.md` 是比對報告，列出統計、待人工檢查的條目，以及隨機抽樣的 30 筆。
 
@@ -63,5 +65,5 @@ cd app && npm test && npm run build
 
 ## 在 iPhone 上使用
 1. 用 Safari 開啟部署後的網址，點分享 › 「加入主畫面」。加入主畫面後，iOS 不會因 7 天未開啟就清除資料。
-2. 在 Wi-Fi 下到「紀錄 › 離線音檔」下載音檔：核心約 107 MB、文章約 135 MB、範例卷約 61 MB。
+2. 在 Wi-Fi 下到「紀錄 › 離線音檔」下載音檔：核心約 126 MB（含口說參考答案語音 19 MB）、文章約 135 MB、範例卷約 61 MB。
 3. 每週到「紀錄 › 設定與備份」匯出一次備份，存到「檔案」App 或 iCloud。

@@ -67,12 +67,16 @@ export async function play(path: string | null | undefined, opts: { start?: numb
   }
   setPlaying(path);
   await el.play();
-  if (opts.end !== undefined) {
-    const dur = (opts.end - (opts.start ?? 0)) / (opts.rate ?? 1);
-    stopTimer = window.setTimeout(() => el.pause(), dur * 1000);
+  // segment end: stop on the real playback position (robust to buffering stalls), with a timer as fallback
+  const end = opts.end;
+  const onTime = () => { if (end !== undefined && el.currentTime >= end) el.pause(); };
+  if (end !== undefined) {
+    el.addEventListener('timeupdate', onTime);
+    const dur = (end - (opts.start ?? 0)) / (opts.rate ?? 1);
+    stopTimer = window.setTimeout(() => { if (el.currentTime >= end - 0.5) el.pause(); }, (dur + 0.5) * 1000);
   }
   return new Promise((res) => {
-    const done = () => { el.removeEventListener('ended', done); el.removeEventListener('pause', done); res(); };
+    const done = () => { el.removeEventListener('ended', done); el.removeEventListener('pause', done); el.removeEventListener('timeupdate', onTime); res(); };
     el.addEventListener('ended', done);
     el.addEventListener('pause', done);
   });
